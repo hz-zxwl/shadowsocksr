@@ -19,6 +19,8 @@ from __future__ import absolute_import, division, print_function, \
     with_statement
 
 import collections
+import collections.abc
+collections.MutableMapping = collections.abc.MutableMapping
 import logging
 import time
 
