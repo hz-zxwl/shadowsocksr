@@ -83,7 +83,7 @@ path = Path(sys.argv[1])
 conf = sys.argv[2]
 text = path.read_text()
 needle = 'nohup "${python_ver}" "$BIN" a >> ssserver.log 2>&1 &'
-replacement = f'export OPENSSL_CONF="{conf}"\\n' + needle
+replacement = f'export OPENSSL_CONF="{conf}"\n' + needle
 if needle not in text:
     raise SystemExit("未找到预期启动命令，文件未修改")
 path.write_text(text.replace(needle, replacement, 1))
