@@ -94,5 +94,5 @@ echo "[4/4] 检查服务状态..."
 systemctl --no-pager --full status ssr-web-panel || true
 echo
 echo "安装目录：${INSTALL_DIR}（请勿删除）"
-echo "Windows PowerShell：ssh -L 65432:127.0.0.1:65432 root@服务器公网IP"
-echo "保持 SSH 窗口开启，然后访问：http://127.0.0.1:65432"
+echo "面板访问地址：http://服务器公网IP:65432"
+echo "重要：在云服务器安全组/防火墙中，仅允许你自己的公网 IP 访问 TCP 65432。HTTP 不加密，请勿在公共 Wi-Fi 下登录。"
