@@ -1,5 +1,5 @@
 const csrf = document.body.dataset.csrf;
-const state = { users: [], pendingDeletePort: null };
+const state = { users: [], pendingDeletePort: null, shareLink: "" };
 const $ = (selector) => document.querySelector(selector);
 const selectAll = (selector) => [...document.querySelectorAll(selector)];
 
@@ -232,11 +232,7 @@ $("#userRows").addEventListener("click", async event => {
   const edit = event.target.closest("[data-edit]"); const reset = event.target.closest("[data-reset]"); const remove = event.target.closest("[data-delete]"); const copy = event.target.closest("[data-copy]");
   if (copy) {
     const user = state.users.find(item => item.port === Number(copy.dataset.copy));
-    try {
-      const copied = await copyText(user.ssr_link);
-      if (!copied) throw new Error("copy failed");
-      toast("链接已复制");
-    } catch (_) { toast("复制失败，请检查浏览器剪贴板权限", true); }
+    if (user) await openShareModal(user);
   }
   if (edit) openUser(state.users.find(user => user.port === Number(edit.dataset.edit)));
   if (reset && confirm("确定清零该用户的上传和下载流量吗？")) { try { await api(`/api/users/${reset.dataset.reset}/reset-traffic`, { method: "POST", body: "{}" }); await Promise.all([loadUsers(), loadStatus()]); toast("流量已清零"); } catch (error) { toast(error.message, true); } }
@@ -255,3 +251,44 @@ $("#userRows").addEventListener("change", async event => {
 });
 
 loadStatus(); setInterval(loadStatus, 15000);
+
+async function openShareModal(user) {
+  state.shareLink = user.ssr_link || "";
+  $("#shareTitle").textContent = "用户连接信息";
+  $("#shareUserLabel").textContent = (user.user || "未命名用户") + " · 端口 " + user.port;
+  $("#shareLink").value = state.shareLink;
+  $("#shareQr").innerHTML = "";
+  $("#shareCopied").classList.add("hidden");
+  $("#shareModal").classList.remove("hidden");
+  if (typeof QRCode === "undefined") {
+    $("#shareQr").textContent = "二维码组件加载失败，请检查浏览器网络后刷新页面";
+    toast("二维码组件加载失败", true);
+  } else {
+    new QRCode($("#shareQr"), {text:state.shareLink,width:196,height:196,colorDark:"#071c2c",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
+  }
+  try {
+    const copied = await copyText(state.shareLink);
+    if (!copied) throw new Error("copy failed");
+    $("#shareCopied").classList.remove("hidden");
+    toast("链接已复制，二维码已生成");
+  } catch (_) {
+    $("#shareCopied").textContent = "二维码已生成，自动复制失败";
+    $("#shareCopied").classList.remove("hidden");
+    toast("自动复制失败，可点击“再次复制”", true);
+  }
+}
+async function copyShareLink() {
+  if (!state.shareLink) return;
+  try {
+    const copied = await copyText(state.shareLink);
+    if (!copied) throw new Error("copy failed");
+    $("#shareCopied").textContent = "✓ 链接已复制到剪贴板";
+    toast("链接已复制");
+  } catch (_) { toast("复制失败，请检查浏览器剪贴板权限", true); }
+}
+document.querySelectorAll("[data-close-share]").forEach(item => item.addEventListener("click", () => {
+  $("#shareModal").classList.add("hidden");
+  $("#shareQr").innerHTML = "";
+  state.shareLink = "";
+}));
+$("#shareCopyButton").addEventListener("click", copyShareLink);
