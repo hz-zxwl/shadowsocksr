@@ -7,8 +7,22 @@ if [[ "${EUID}" -ne 0 ]]; then
 fi
 
 PANEL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SSR_DIR="$(cd "${PANEL_DIR}/.." && pwd)"
+# This panel is installed alongside the existing SSR service, not inside the
+# temporary Git checkout. Keep the live SSR data and service untouched.
+SSR_DIR="/usr/local/shadowsocksr"
 VENV_DIR="${PANEL_DIR}/.venv"
+
+if [[ ! -f "${SSR_DIR}/mudb.json" ]]; then
+  echo "找不到现有用户数据库：${SSR_DIR}/mudb.json"
+  echo "请确认 SSR 已安装在 /usr/local/shadowsocksr，未做任何修改。"
+  exit 1
+fi
+if [[ ! -x /etc/init.d/ssrmu ]]; then
+  echo "找不到可执行的 SSR 控制脚本：/etc/init.d/ssrmu"
+  echo "请先确认 SSR 服务安装正常，未做任何修改。"
+  exit 1
+fi
+
 ENV_FILE="/etc/ssr-panel.env"
 SERVICE_FILE="/etc/systemd/system/ssr-web-panel.service"
 
@@ -59,7 +73,7 @@ printf '%s\n' \
   "SSR_SERVICE_NAME=${SSR_SERVICE}" \
   "SSR_CONTROL_SCRIPT=/etc/init.d/ssrmu" \
   "SSR_LOG_PATH=${SSR_DIR}/ssserver.log" \
-  "SSR_PANEL_BIND=0.0.0.0" \
+  "SSR_PANEL_BIND=127.0.0.1" \
   "SSR_PANEL_PORT=65432" \
   > "${ENV_FILE}"
 
