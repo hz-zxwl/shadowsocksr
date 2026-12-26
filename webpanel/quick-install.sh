@@ -30,7 +30,7 @@ OS_ID="${ID:-unknown}"
 OS_LIKE="${ID_LIKE:-}"
 echo "检测到系统：${PRETTY_NAME:-${OS_ID}}"
 
-echo "[1/5] 安装系统依赖..."
+echo "[1/6] 安装系统依赖..."
 if [[ "${OS_ID}" == "debian" || "${OS_ID}" == "ubuntu" || "${OS_LIKE}" == *"debian"* ]]; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update
@@ -65,7 +65,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   fi
 fi
 
-echo "[2/5] 检查并配置 1GB Swap..."
+echo "[2/6] 检查并配置 1GB Swap..."
 if swapon --noheadings --show=NAME 2>/dev/null | grep -q .; then
   echo "检测到系统已有启用的 Swap，保留现有配置，不重复创建。"
 elif [[ -e "${SWAP_FILE}" ]]; then
@@ -98,6 +98,33 @@ else
   fi
 fi
 
+echo "[3/6] 配置每天凌晨 3:00 重启 SSR 服务..."
+cat > /etc/systemd/system/ssr-daily-restart.service <<'UNIT'
+[Unit]
+Description=Daily restart of ShadowsocksR service
+
+[Service]
+Type=oneshot
+ExecStart=/etc/init.d/ssrmu restart
+UNIT
+
+cat > /etc/systemd/system/ssr-daily-restart.timer <<'UNIT'
+[Unit]
+Description=Restart ShadowsocksR daily at 03:00
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+Unit=ssr-daily-restart.service
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now ssr-daily-restart.timer
+echo "已设置每天服务器本地时间 03:00 自动重启 SSR（不重启整台服务器或 Web Panel）。"
+
 echo "[3/5] 下载/更新 SSR Web Panel..."
 if [[ -e "${INSTALL_DIR}" ]]; then
   if [[ ! -d "${INSTALL_DIR}/.git" ]]; then
@@ -121,11 +148,11 @@ if [[ ! -f "${INSTALL_DIR}/webpanel/install.sh" ]]; then
   exit 1
 fi
 
-echo "[4/5] 启动面板安装程序..."
+echo "[5/6] 启动面板安装程序..."
 bash "${INSTALL_DIR}/webpanel/install.sh"
 
 echo
-echo "[5/5] 检查服务状态..."
+echo "[6/6] 检查服务状态..."
 systemctl --no-pager --full status ssr-web-panel || true
 echo
 free -h
