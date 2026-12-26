@@ -24,6 +24,22 @@ Windows:
 
     git clone https://github.com/shadowsocksr/shadowsocksr.git
 
+### Debian 12 one-click install (SSR many-user + Web Panel)
+
+For a **fresh Debian 12 server only**, download and review the installer, then run it as root:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/hz-zxwl/shadowsocksr/debian12-oneclick-installer/install-debian12.sh
+less install-debian12.sh
+bash install-debian12.sh
+```
+
+The installer prepares the SSR many-user service, tests RC4/AES with the OpenSSL 3 Legacy Provider, configures the SSR init service, and installs the Web Panel. It asks for a panel username and password. It refuses to overwrite an existing `/usr/local/shadowsocksr` or panel environment file. A fresh install starts with an empty `mudb.json`; existing user data must be migrated separately and must never be committed to GitHub.
+
+The Web Panel listens on TCP 65432 using HTTP by default. Restrict that port to your own IP in the cloud firewall/security group, or configure HTTPS before exposing it.
+
+See [the Debian 12 installation guide](docs/debian12-one-click-install.md) for migration, service management, and security notes.
+
 ### Usage for single user on linux platform
 
 If you clone it into "~/shadowsocksr"  
