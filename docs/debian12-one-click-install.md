@@ -1,18 +1,19 @@
-# Debian 12 一键部署 SSR 多用户服务
+# Debian 12 一键部署：SSR 多用户服务 + OpenSSL 3 兼容 + Web 管理面板
 
-本分支把 Debian 12 / Python 3.11 兼容部署与 OpenSSL 3 Legacy Provider 修复集中记录，供全新服务器使用。
+本分支用于在**全新 Debian 12 服务器**上部署本仓库的 SSR many-user 服务和 Web 管理面板，并预先处理 Debian 12 / OpenSSL 3 的 RC4 Legacy Provider 兼容问题。
 
-## 适用范围
+## 适用范围与重要限制
 
-- 全新 Debian 12 服务器。
-- 本仓库的 SSR many-user 代码，启动命令为 `server.py a`。
-- 需要 `auth_chain_a` 等依赖 RC4 的旧版 SSR 配置时，使用专用 OpenSSL 3 Legacy Provider 配置。
-
-**不要在已经运行的生产服务器上直接执行一键安装脚本。** 安装脚本发现 `/usr/local/shadowsocksr` 已存在会停止，不会覆盖现有目录或用户数据库。
+- 仅支持 Debian 12。
+- 仅用于全新服务器。脚本发现 `/usr/local/shadowsocksr` 或 `/etc/ssr-panel.env` 已存在时会停止，避免覆盖已有用户数据或面板配置。
+- 使用仓库内的 `server.py a` many-user 服务和 `mudb.json`。
+- 需要 `auth_chain_a` 等旧协议时，SSR 进程通过独立的 `openssl-legacy.cnf` 加载 OpenSSL Legacy Provider。
+- 一键安装会交互询问 Web 面板用户名和密码。面板密码至少 10 位。
+- 脚本会启动 SSR 和 Web 面板。首次安装仓库自带的 `mudb.json` 是空数组，不会凭空带入旧服务器用户。
 
 ## 一键安装
 
-先审阅脚本内容，再以 root 运行：
+建议先下载并检查脚本，再以 root 执行：
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/hz-zxwl/shadowsocksr/debian12-oneclick-installer/install-debian12.sh
@@ -20,32 +21,66 @@ less install-debian12.sh
 bash install-debian12.sh
 ```
 
-也可以在 shell 中使用远程执行形式，但建议先下载审阅：
+也可以直接执行：
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/hz-zxwl/shadowsocksr/debian12-oneclick-installer/install-debian12.sh)
 ```
 
-## 安装后
+## 安装过程
 
-脚本会安装系统依赖、克隆本分支、创建 Python 虚拟环境、安装仓库根目录的 `requirements.txt`（若存在）、验证 RC4/AES，并写入 SSR 专用 OpenSSL 配置和 SysV 启动脚本。
+脚本依次执行：
 
-脚本**不会自动启动 SSR**。检查 `mudb.json` 后手动启动：
+1. 验证系统为 Debian 12，拒绝覆盖已有 SSR 或面板配置。
+2. 安装 Git、Python 3、venv、OpenSSL 和编译依赖。
+3. 克隆当前安装分支到 `/usr/local/shadowsocksr`。
+4. 检查 OpenSSL 3 和 `legacy.so`，写入 SSR 专用 OpenSSL 配置。
+5. 使用 SSR 自带的加密模块验证 RC4 与 AES 初始化。
+6. 创建 `/etc/init.d/ssrmu` 服务脚本并配置开机启动。
+7. 启动 SSR 服务。
+8. 执行 `webpanel/install.sh`，创建面板虚拟环境、生成随机 Flask Secret 和密码哈希、安装 systemd 服务。
+9. 面板默认监听 TCP 65432。
+
+## 安装后检查
 
 ```bash
-python3 -m json.tool /usr/local/shadowsocksr/mudb.json >/dev/null
-/etc/init.d/ssrmu start
-ps aux | grep '[s]erver.py'
-tail -n 30 /usr/local/shadowsocksr/ssserver.log
+/etc/init.d/ssrmu status
+systemctl status ssr-web-panel --no-pager
+free -h
+tail -n 50 /usr/local/shadowsocksr/ssserver.log
 ```
 
-## 迁移既有用户数据
+浏览器访问 `http://服务器公网IP:65432`。请在云服务商安全组或防火墙中将 TCP 65432 的来源限制为你自己的固定公网 IP（例如 `x.x.x.x/32`），不要对全网开放。当前面板使用 HTTP，不加密登录信息；生产使用建议配置 HTTPS 反向代理。
 
-如需迁移原服务器用户，请先单独备份并安全复制 `mudb.json`，不要将真实用户数据库提交到 GitHub。新部署默认数据不会自动包含旧用户、端口、密码和流量记录。
+## 迁移旧服务器用户
 
-## 重要说明
+新安装的 `/usr/local/shadowsocksr/mudb.json` 是空数组。需要迁移旧用户时：
 
-- Legacy Provider 会启用 RC4 等过时算法，仅为旧版 SSR 兼容性所需，不建议新系统或新协议使用弱算法。
-- `OPENSSL_CONF` 仅在 SSR 启动进程环境内设置，不修改系统全局 OpenSSL 配置。
-- 一键脚本适用于仓库当前代码结构；如上游依赖或 SSR 启动方式变化，应先在测试机验证。
-- 安装成功不代表网络线路质量、端口可达性或客户端配置已经验证。
+1. 在旧服务器先备份 `mudb.json`，并确保文件传输通道安全。
+2. 停止旧服务或在维护窗口复制一致的数据快照。
+3. 将文件安全传输到新服务器的 `/usr/local/shadowsocksr/mudb.json`。
+4. 设置合适的 root 权限后重启 SSR：`/etc/init.d/ssrmu restart`。
+5. 检查面板用户数量、端口监听和客户端实际连接。
+
+**不要把真实的 `mudb.json`、用户密码、端口映射或日志提交到 GitHub。** 迁移前后都保留独立备份。
+
+## 服务管理
+
+```bash
+/etc/init.d/ssrmu start
+/etc/init.d/ssrmu stop
+/etc/init.d/ssrmu restart
+/etc/init.d/ssrmu status
+
+systemctl restart ssr-web-panel
+systemctl status ssr-web-panel --no-pager
+journalctl -u ssr-web-panel -n 100 --no-pager
+```
+
+## 安全说明
+
+- Legacy Provider 会重新启用 RC4 等过时算法，仅为兼容旧版 SSR 所需；不要将其作为新项目的默认加密方案。
+- `OPENSSL_CONF` 只由 SSR 服务启动脚本设置，不修改系统全局 OpenSSL 配置。
+- Web 面板可管理用户密码、端口和流量数据，必须限制管理端口来源；不要把 HTTP 面板直接暴露给整个互联网。
+- 一键安装不包含云安全组配置、域名、TLS 证书、线路质量优化或用户数据迁移。
+- 安装脚本和面板代码在全新 Debian 12 测试机完成端到端验证后，才建议用于生产环境。
