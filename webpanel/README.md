@@ -13,16 +13,17 @@
 - 查看 systemd 运行日志
 - 移动端自适应后台界面
 
-## 安装
+## 一键安装（Debian 12 / Ubuntu）
 
-面板需要 Python 3，SSR 核心可以继续使用原来的 Python 环境。
+在服务器 SSH 终端以 root 身份执行下面这一条命令，即可自动安装系统依赖、下载/更新面板代码并启动安装程序：
 
 ```bash
-cd /opt/shadowsocksr
-bash webpanel/install.sh
+bash <(curl -fsSL https://raw.githubusercontent.com/hz-zxwl/shadowsocksr/codex/web-panel-mvp/webpanel/quick-install.sh)
 ```
 
-安装程序会询问面板账号、密码和 SSR 服务名，并连接现有的 `/usr/local/shadowsocksr/mudb.json` 与 `/etc/init.d/ssrmu`。不会覆盖 SSR 核心或迁移用户数据。面板默认只监听 `127.0.0.1:65432`。
+安装时会提示设置面板用户名、管理员密码，并确认 SSR 服务名（默认 `ssrmu`）。安装器要求现有 SSR 已安装在 `/usr/local/shadowsocksr`，且 `mudb.json` 与 `/etc/init.d/ssrmu` 存在；它不会安装、覆盖或修改 SSR 核心和现有用户数据。
+
+面板代码固定放在 `/opt/ssr-web-panel`，因为 systemd 服务会从该目录运行，请勿删除该目录。面板默认只监听 `127.0.0.1:65432`，不会直接暴露到公网。
 
 安装后，在你的电脑上建立 SSH 隧道：
 ```bash
