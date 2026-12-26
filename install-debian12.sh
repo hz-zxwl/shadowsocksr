@@ -99,8 +99,7 @@ start() {
   cd "$SSR_DIR"
   ulimit -n 512000 || true
   OPENSSL_CONF="$OPENSSL_CONF_FILE" start-stop-daemon --start --background --make-pidfile \
-    --pidfile "$PIDFILE" --chdir "$SSR_DIR" --startas "$PYTHON" -- "$SSR_DIR/server.py" a \
-    >> "$LOGFILE" 2>&1
+    --pidfile "$PIDFILE" --chdir "$SSR_DIR" --startas "$PYTHON" --output "$LOGFILE" -- "$SSR_DIR/server.py" a
   sleep 2
   if start-stop-daemon --status --pidfile "$PIDFILE" >/dev/null 2>&1; then
     echo "SSR 启动成功"
