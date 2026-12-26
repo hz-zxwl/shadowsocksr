@@ -53,6 +53,15 @@ To monitor the log:
 
     ./tail.sh
 
+### Debian 12 / OpenSSL 3 compatibility
+
+On Debian 12, OpenSSL 3 keeps legacy ciphers such as RC4 in the Legacy Provider. The SSR `auth_chain_a` protocol uses RC4 internally, so an existing SSR installation may fail when that provider is not enabled.
+
+For an existing installation using `/usr/local/shadowsocksr` and `/etc/init.d/ssrmu`, run the helper as root:
+
+    bash utils/enable-openssl-legacy.sh
+
+The helper checks the OpenSSL 3 Legacy Provider, tests RC4, backs up and updates the SSR init script to set `OPENSSL_CONF` only for the SSR process, and does not modify `mudb.json`. It does not restart the service automatically. See [the detailed Debian 12 guide](docs/debian12-openssl3-legacy-provider.md) before applying it.
 
 Client
 ------
@@ -81,9 +90,9 @@ a copy of the License at
     http://www.apache.org/licenses/LICENSE-2.0
 
 Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
-WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
-License for the specific language governing permissions and limitations
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See
+the License for the specific language governing permissions and limitations
 under the License.
 
 Bugs and Issues
