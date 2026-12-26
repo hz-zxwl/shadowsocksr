@@ -21,7 +21,7 @@
 bash <(curl -fsSL https://raw.githubusercontent.com/hz-zxwl/shadowsocksr/codex/web-panel-mvp/webpanel/quick-install.sh)
 ```
 
-支持 Debian 12、Ubuntu，以及 CentOS/RHEL 系列（CentOS 7 使用 EPEL 的 Python 3.6）。安装时会先检查 Swap：如果系统没有启用任何 Swap，且磁盘空间足够，会创建并启用 1GB Swap 文件（`/swapfile-ssr-web-panel`），并写入 `/etc/fstab` 以便重启后自动启用；如果已有 Swap，则保留现有配置不重复创建。随后提示设置面板用户名、管理员密码，并确认 SSR 服务名（默认 `ssrmu`）。CentOS 7 已停止维护，旧软件源或 EPEL 不可用时可能需要先修复 yum 软件源；建议新服务器优先使用 Debian 12。安装器要求现有 SSR 已安装在 `/usr/local/shadowsocksr`，且 `mudb.json` 与 `/etc/init.d/ssrmu` 存在；它不会安装、覆盖或修改 SSR 核心和现有用户数据。
+支持 Debian 12、Ubuntu，以及 CentOS/RHEL 系列（CentOS 7 使用 EPEL 的 Python 3.6）。安装时会先检查 Swap：如果系统没有启用任何 Swap，且磁盘空间足够，会创建并启用 1GB Swap 文件（`/swapfile-ssr-web-panel`），并写入 `/etc/fstab` 以便重启后自动启用；如果已有 Swap，则保留现有配置不重复创建。随后设置每天凌晨 3:00（服务器本地时间）自动重启 SSR 服务，并提示设置面板用户名、管理员密码及 SSR 服务名（默认 `ssrmu`）。自动重启通过 systemd timer 执行，只重启 `/etc/init.d/ssrmu`，不会重启整台服务器或 Web Panel。CentOS 7 已停止维护，旧软件源或 EPEL 不可用时可能需要先修复 yum 软件源；建议新服务器优先使用 Debian 12。安装器要求现有 SSR 已安装在 `/usr/local/shadowsocksr`，且 `mudb.json` 与 `/etc/init.d/ssrmu` 存在；它不会安装、覆盖或修改 SSR 核心和现有用户数据。
 
 面板代码固定放在 `/opt/ssr-web-panel`，因为 systemd 服务会从该目录运行，请勿删除该目录。安装完成后面板监听 `0.0.0.0:65432`，可通过 `http://服务器公网IP:65432` 直接访问，不再需要 SSH 隧道。
 
