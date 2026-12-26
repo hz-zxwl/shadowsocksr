@@ -10,27 +10,58 @@ if [[ "${EUID}" -ne 0 ]]; then
   echo "请使用 root 运行此脚本。"
   exit 1
 fi
-
 if [[ ! -f "${SSR_DIR}/mudb.json" ]]; then
-  echo "错误：未找到 ${SSR_DIR}/mudb.json"
-  echo "请先确认 SSR manyuser 已安装并正常运行。本脚本不会安装或修改 SSR 核心。"
+  echo "错误：未找到 ${SSR_DIR}/mudb.json；请确认现有 SSR manyuser 已安装。"
   exit 1
 fi
 if [[ ! -x /etc/init.d/ssrmu ]]; then
-  echo "错误：未找到可执行的 /etc/init.d/ssrmu"
-  echo "请先确认现有 SSR 服务控制脚本正常。"
+  echo "错误：未找到可执行的 /etc/init.d/ssrmu。"
+  exit 1
+fi
+if ! command -v systemctl >/dev/null 2>&1; then
+  echo "错误：未检测到 systemd。此面板安装器需要 systemd。"
   exit 1
 fi
 
-if ! command -v apt-get >/dev/null 2>&1; then
-  echo "当前一键安装脚本面向 Debian/Ubuntu（apt-get）。"
+. /etc/os-release
+OS_ID="${ID:-unknown}"
+OS_LIKE="${ID_LIKE:-}"
+echo "检测到系统：${PRETTY_NAME:-${OS_ID}}"
+
+echo "[1/4] 安装系统依赖..."
+if [[ "${OS_ID}" == "debian" || "${OS_ID}" == "ubuntu" || "${OS_LIKE}" == *"debian"* ]]; then
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update
+  apt-get install -y ca-certificates curl git python3 python3-venv python3-pip
+elif [[ "${OS_ID}" == "centos" || "${OS_ID}" == "rhel" || "${OS_ID}" == "rocky" || "${OS_ID}" == "almalinux" || "${OS_LIKE}" == *"rhel"* ]]; then
+  if command -v dnf >/dev/null 2>&1; then
+    PKG_MANAGER="dnf"
+  elif command -v yum >/dev/null 2>&1; then
+    PKG_MANAGER="yum"
+  else
+    echo "错误：未找到 yum/dnf。"
+    exit 1
+  fi
+  if [[ "${OS_ID}" == "centos" && "${VERSION_ID:-}" == 7* ]]; then
+    echo "CentOS 7 已停止维护，尝试启用 EPEL 并安装 Python 3.6..."
+    "${PKG_MANAGER}" install -y epel-release || true
+    "${PKG_MANAGER}" install -y ca-certificates curl git python36 python36-pip
+  else
+    "${PKG_MANAGER}" install -y ca-certificates curl git python3 python3-pip
+  fi
+else
+  echo "暂不支持该发行版：${OS_ID} ${OS_LIKE}"
   exit 1
 fi
 
-echo "[1/4] 安装必要系统依赖..."
-export DEBIAN_FRONTEND=noninteractive
-apt-get update
-apt-get install -y ca-certificates curl git python3 python3-venv python3-pip
+if ! command -v python3 >/dev/null 2>&1; then
+  if command -v python3.6 >/dev/null 2>&1; then
+    ln -s "$(command -v python3.6)" /usr/local/bin/python3
+  else
+    echo "错误：安装依赖后仍未找到 Python 3。"
+    exit 1
+  fi
+fi
 
 echo "[2/4] 下载/更新 SSR Web Panel..."
 if [[ -e "${INSTALL_DIR}" ]]; then
@@ -51,7 +82,7 @@ else
 fi
 
 if [[ ! -f "${INSTALL_DIR}/webpanel/install.sh" ]]; then
-  echo "错误：下载完成，但没有找到 webpanel/install.sh"
+  echo "错误：下载完成，但没有找到 webpanel/install.sh。"
   exit 1
 fi
 
@@ -59,12 +90,9 @@ echo "[3/4] 启动面板安装程序..."
 bash "${INSTALL_DIR}/webpanel/install.sh"
 
 echo
-echo "[4/4] 安装流程已执行。检查服务状态..."
+echo "[4/4] 检查服务状态..."
 systemctl --no-pager --full status ssr-web-panel || true
-
 echo
-echo "安装目录：${INSTALL_DIR}"
-echo "请保留该目录，不要删除（systemd 从这里运行面板）。"
-echo "在 Windows PowerShell 新开一个窗口，执行："
-echo "ssh -L 65432:127.0.0.1:65432 root@服务器公网IP"
-echo "保持 SSH 窗口开启，然后浏览器打开：http://127.0.0.1:65432"
+echo "安装目录：${INSTALL_DIR}（请勿删除）"
+echo "Windows PowerShell：ssh -L 65432:127.0.0.1:65432 root@服务器公网IP"
+echo "保持 SSH 窗口开启，然后访问：http://127.0.0.1:65432"
