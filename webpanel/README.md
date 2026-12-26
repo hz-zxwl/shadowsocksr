@@ -13,15 +13,15 @@
 - 查看 systemd 运行日志
 - 移动端自适应后台界面
 
-## 一键安装（Debian 12 / Ubuntu）
+## 一键安装（Debian / Ubuntu / CentOS 7）
 
-在服务器 SSH 终端以 root 身份执行下面这一条命令，即可自动安装系统依赖、下载/更新面板代码并启动安装程序：
+在服务器 SSH 终端以 root 身份执行下面这一条命令，脚本会自动识别系统类型，安装系统依赖、下载/更新面板代码并启动安装程序：
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/hz-zxwl/shadowsocksr/codex/web-panel-mvp/webpanel/quick-install.sh)
 ```
 
-安装时会提示设置面板用户名、管理员密码，并确认 SSR 服务名（默认 `ssrmu`）。安装器要求现有 SSR 已安装在 `/usr/local/shadowsocksr`，且 `mudb.json` 与 `/etc/init.d/ssrmu` 存在；它不会安装、覆盖或修改 SSR 核心和现有用户数据。
+支持 Debian 12、Ubuntu，以及 CentOS/RHEL 系列（CentOS 7 使用 EPEL 的 Python 3.6）。安装时会提示设置面板用户名、管理员密码，并确认 SSR 服务名（默认 `ssrmu`）。CentOS 7 已停止维护，旧软件源或 EPEL 不可用时可能需要先修复 yum 软件源；建议新服务器优先使用 Debian 12。安装器要求现有 SSR 已安装在 `/usr/local/shadowsocksr`，且 `mudb.json` 与 `/etc/init.d/ssrmu` 存在；它不会安装、覆盖或修改 SSR 核心和现有用户数据。
 
 面板代码固定放在 `/opt/ssr-web-panel`，因为 systemd 服务会从该目录运行，请勿删除该目录。面板默认只监听 `127.0.0.1:65432`，不会直接暴露到公网。
 
