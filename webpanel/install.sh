@@ -73,7 +73,7 @@ printf '%s\n' \
   "SSR_SERVICE_NAME=${SSR_SERVICE}" \
   "SSR_CONTROL_SCRIPT=/etc/init.d/ssrmu" \
   "SSR_LOG_PATH=${SSR_DIR}/ssserver.log" \
-  "SSR_PANEL_BIND=127.0.0.1" \
+  "SSR_PANEL_BIND=0.0.0.0" \
   "SSR_PANEL_PORT=65432" \
   > "${ENV_FILE}"
 
@@ -84,10 +84,9 @@ sed \
 
 systemctl daemon-reload
 systemctl enable --now ssr-web-panel
+systemctl restart ssr-web-panel
 
 echo
-echo "SSR Panel 已启动：http://127.0.0.1:65432"
-echo "面板仅监听本机地址，不会直接暴露到公网。"
-echo "电脑端访问：ssh -L 65432:127.0.0.1:65432 root@服务器IP"
-echo "然后打开：http://127.0.0.1:65432"
+echo "SSR Panel 已启动，监听所有网卡：http://服务器公网IP:65432"
+echo "注意：HTTP 不加密。请在云服务器安全组/防火墙中，仅允许你自己的公网 IP 访问 TCP 65432。"
 echo "环境配置：${ENV_FILE}"
