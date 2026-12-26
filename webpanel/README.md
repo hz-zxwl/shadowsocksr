@@ -19,7 +19,7 @@
 
 ```bash
 cd /opt/shadowsocksr
-sudo bash webpanel/install.sh
+bash webpanel/install.sh
 ```
 
 安装程序会询问面板账号、密码和 SSR 服务名。你当前的 CentOS 7 服务器会使用
