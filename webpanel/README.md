@@ -22,10 +22,13 @@ cd /opt/shadowsocksr
 bash webpanel/install.sh
 ```
 
-安装程序会询问面板账号、密码和 SSR 服务名。你当前的 CentOS 7 服务器会使用
-`/etc/init.d/ssrmu` 控制服务、读取 `/usr/local/shadowsocksr/ssserver.log`，并监听测试端口 `0.0.0.0:65432`。
+安装程序会询问面板账号、密码和 SSR 服务名，并连接现有的 `/usr/local/shadowsocksr/mudb.json` 与 `/etc/init.d/ssrmu`。不会覆盖 SSR 核心或迁移用户数据。面板默认只监听 `127.0.0.1:65432`。
 
-请参考 `deploy/nginx.conf.example` 配置带 HTTPS 的 Nginx 反向代理。不要把 6677 端口直接开放到公网。
+安装后，在你的电脑上建立 SSH 隧道：
+```bash
+ssh -L 65432:127.0.0.1:65432 root@服务器IP
+```
+然后浏览器打开 `http://127.0.0.1:65432`。如需公网访问，请先配置 HTTPS 反向代理和访问控制，不要直接开放面板端口。
 
 ## 手动测试运行
 
