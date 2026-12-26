@@ -86,6 +86,8 @@ systemctl daemon-reload
 systemctl enable --now ssr-web-panel
 
 echo
-echo "SSR Panel 已启动：http://服务器IP:65432"
-echo "测试结束后建议配置 HTTPS 或限制 65432 端口的访问来源。"
+echo "SSR Panel 已启动：http://127.0.0.1:65432"
+echo "面板仅监听本机地址，不会直接暴露到公网。"
+echo "电脑端访问：ssh -L 65432:127.0.0.1:65432 root@服务器IP"
+echo "然后打开：http://127.0.0.1:65432"
 echo "环境配置：${ENV_FILE}"
