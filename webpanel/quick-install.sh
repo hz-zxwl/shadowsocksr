@@ -5,6 +5,8 @@ REPO_URL="https://github.com/hz-zxwl/shadowsocksr.git"
 BRANCH="codex/web-panel-mvp"
 INSTALL_DIR="/opt/ssr-web-panel"
 SSR_DIR="/usr/local/shadowsocksr"
+SWAP_FILE="/swapfile-ssr-web-panel"
+SWAP_SIZE_MB=1024
 
 if [[ "${EUID}" -ne 0 ]]; then
   echo "请使用 root 运行此脚本。"
@@ -28,7 +30,7 @@ OS_ID="${ID:-unknown}"
 OS_LIKE="${ID_LIKE:-}"
 echo "检测到系统：${PRETTY_NAME:-${OS_ID}}"
 
-echo "[1/4] 安装系统依赖..."
+echo "[1/5] 安装系统依赖..."
 if [[ "${OS_ID}" == "debian" || "${OS_ID}" == "ubuntu" || "${OS_LIKE}" == *"debian"* ]]; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update
@@ -63,7 +65,40 @@ if ! command -v python3 >/dev/null 2>&1; then
   fi
 fi
 
-echo "[2/4] 下载/更新 SSR Web Panel..."
+echo "[2/5] 检查并配置 1GB Swap..."
+if swapon --noheadings --show=NAME 2>/dev/null | grep -q .; then
+  echo "检测到系统已有启用的 Swap，保留现有配置，不重复创建。"
+elif [[ -e "${SWAP_FILE}" ]]; then
+  echo "警告：${SWAP_FILE} 已存在但当前没有活动 Swap。为避免覆盖文件，跳过自动创建，请手动检查。"
+else
+  AVAILABLE_KB="$(df -Pk / | awk 'NR==2 {print $4}')"
+  REQUIRED_KB=$((SWAP_SIZE_MB * 1024 + 65536))
+  if [[ "${AVAILABLE_KB}" -lt "${REQUIRED_KB}" ]]; then
+    echo "警告：根分区可用空间不足，无法创建 1GB Swap；继续安装面板。"
+  else
+    if command -v fallocate >/dev/null 2>&1 && fallocate -l "${SWAP_SIZE_MB}M" "${SWAP_FILE}"; then
+      :
+    elif dd if=/dev/zero of="${SWAP_FILE}" bs=1M count="${SWAP_SIZE_MB}" status=none; then
+      :
+    else
+      rm -f "${SWAP_FILE}"
+      echo "警告：Swap 文件创建失败；继续安装面板。"
+    fi
+    if [[ -f "${SWAP_FILE}" ]]; then
+      chmod 600 "${SWAP_FILE}"
+      if mkswap "${SWAP_FILE}" >/dev/null && swapon "${SWAP_FILE}"; then
+        if ! grep -Fq "${SWAP_FILE} none swap sw 0 0" /etc/fstab; then
+          echo "${SWAP_FILE} none swap sw 0 0" >> /etc/fstab
+        fi
+        echo "已创建并启用 1GB Swap，且已配置开机自动启用。"
+      else
+        echo "警告：Swap 初始化或启用失败；继续安装面板。"
+      fi
+    fi
+  fi
+fi
+
+echo "[3/5] 下载/更新 SSR Web Panel..."
 if [[ -e "${INSTALL_DIR}" ]]; then
   if [[ ! -d "${INSTALL_DIR}/.git" ]]; then
     echo "错误：${INSTALL_DIR} 已存在但不是 Git 仓库。为避免覆盖文件，已停止。"
@@ -86,12 +121,14 @@ if [[ ! -f "${INSTALL_DIR}/webpanel/install.sh" ]]; then
   exit 1
 fi
 
-echo "[3/4] 启动面板安装程序..."
+echo "[4/5] 启动面板安装程序..."
 bash "${INSTALL_DIR}/webpanel/install.sh"
 
 echo
-echo "[4/4] 检查服务状态..."
+echo "[5/5] 检查服务状态..."
 systemctl --no-pager --full status ssr-web-panel || true
+echo
+free -h
 echo
 echo "安装目录：${INSTALL_DIR}（请勿删除）"
 echo "面板访问地址：http://服务器公网IP:65432"
