@@ -23,13 +23,9 @@ bash <(curl -fsSL https://raw.githubusercontent.com/hz-zxwl/shadowsocksr/codex/w
 
 支持 Debian 12、Ubuntu，以及 CentOS/RHEL 系列（CentOS 7 使用 EPEL 的 Python 3.6）。安装时会提示设置面板用户名、管理员密码，并确认 SSR 服务名（默认 `ssrmu`）。CentOS 7 已停止维护，旧软件源或 EPEL 不可用时可能需要先修复 yum 软件源；建议新服务器优先使用 Debian 12。安装器要求现有 SSR 已安装在 `/usr/local/shadowsocksr`，且 `mudb.json` 与 `/etc/init.d/ssrmu` 存在；它不会安装、覆盖或修改 SSR 核心和现有用户数据。
 
-面板代码固定放在 `/opt/ssr-web-panel`，因为 systemd 服务会从该目录运行，请勿删除该目录。面板默认只监听 `127.0.0.1:65432`，不会直接暴露到公网。
+面板代码固定放在 `/opt/ssr-web-panel`，因为 systemd 服务会从该目录运行，请勿删除该目录。安装完成后面板监听 `0.0.0.0:65432`，可通过 `http://服务器公网IP:65432` 直接访问，不再需要 SSH 隧道。
 
-安装后，在你的电脑上建立 SSH 隧道：
-```bash
-ssh -L 65432:127.0.0.1:65432 root@服务器IP
-```
-然后浏览器打开 `http://127.0.0.1:65432`。如需公网访问，请先配置 HTTPS 反向代理和访问控制，不要直接开放面板端口。
+**重要安全提醒：** 这是纯 HTTP，不会加密登录密码、会话 Cookie 或管理操作。即使你只打算自己使用，公网监听也意味着端口对互联网可达。请务必在 AWS 安全组（或服务器防火墙）中，将 TCP 65432 的来源限制为你自己的固定公网 IP（`你的公网IP/32`），不要设置为 `0.0.0.0/0`；不要在公共 Wi-Fi 或不可信网络中登录。若你的公网 IP 经常变化，需要同步更新安全组来源规则。仅设置面板强密码不能替代来源 IP 限制。
 
 ## 手动测试运行
 
@@ -69,7 +65,7 @@ export SSR_PANEL_DRY_RUN=1
 
 - 面板只允许预定义的 `systemctl start/stop/restart`，不接受任意 Shell 命令。
 - `mudb.json` 使用同目录临时文件原子替换，避免写入中断造成数据损坏。
-- 生产环境建议限制面板域名的访问 IP，并启用 HTTPS。
+- 公网 HTTP 模式必须通过云安全组/防火墙限制来源 IP；HTTP 本身不提供传输加密。
 - `/etc/ssr-panel.env` 权限由安装脚本设为仅 root 可读，密码只保存单向哈希。
 
 ## 测试
